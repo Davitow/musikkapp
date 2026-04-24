@@ -170,21 +170,10 @@ app.post("/add-album", express.json(), (req, res) => {
       albumId = result.lastInsertRowid;
     }
 
-    // -------- USER ALBUM LIST --------
-    db.prepare(`
-      user_albums (
-        idUser INT,
-        idAlbum INT,
-        progress INTEGER DEFAULT 0,
-        PRIMARY KEY (idUser, idAlbum)
-      )
-    `).run();
-
     console.log("albumId:", albumId);
     console.log("userId:", userId);
 
     const exists = db
-    
       .prepare("SELECT * FROM user_albums WHERE idUser = ? AND idAlbum = ?")
       .get(userId, albumId);
 
