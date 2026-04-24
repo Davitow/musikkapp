@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mix-Master</title>
+</head>
+
+<body>
+  
+  <!-- Header -->
+  <header>
+    <h1>Mix-Master</h1>
+  </header>
+
+ 
+  <!-- Hovedinnhold -->
+  <main>
+
+    <!-- Sanger -->
+    <section>
+      <h2>Alle sanger</h2>
+
+      <form>
+        <h2>Legg til sang</h2>
+
+        <label>Sang:</label>
+         <input type="text" name="song" required>
+         
+        <label>Artist:</label>
+         <input type="text" name="artist" required>
+        
+        <label>Album (Valgfritt om singel):</label>
+         <input type="text" name="album">
+         
+        <button type="submit">Legg til</button>
+</form>
+    </section>
+
+    <!-- ALBUM -->
+<section>
+  <h2>Album</h2>
+
+  <form id="album-form">
+    <h3>Legg til album</h3>
+
+    <label>Album navn:</label>
+    <input type="text" name="album" required>
+
+    <label>Artist:</label>
+    <input type="text" name="artist" required>
+
+    <button type="submit">Legg til album</button>
+  </form>
+</section>
+
+<!-- MIN ALBUM LISTE -->
+<section>
+  <h2>Album jeg vil høre på</h2>
+
+  <ul id="album-list"></ul>
+</section>
+  </main>
+
+  <!-- BRUKERENS LISTE -->
+  <section>
+    <h2>Min liste</h2>
+
+    <ul>
+      <li>
+        <span>Sang navn</span>
+        <button>✔</button>
+      </li>
+    </ul>
+  </section>
+
+<script src="musikk.js"></script>
+</body>
+</html>
+
+<!-- Hvis du kan på et tidspunkt legg til en album liste med en progress bar for hvor mange sanger man har hørt på i albumet -->
