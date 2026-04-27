@@ -82,10 +82,21 @@ async function loadAlbums() {
     li.innerHTML = `
       <span>${album.album} - ${album.artist}</span>
       <progress value="${album.progress}" max="100"></progress>
+      <button onclick="removeAlbum(${album.id})">✔</button>
     `;
 
     list.appendChild(li);
   });
 }
 
+// -------- DELETE --------
+async function removeAlbum(id) {
+  await fetch(`http://localhost:3000/remove-album/${id}`, {
+    method: "DELETE"
+  });
+
+  loadAlbums();
+}
+
+// LOAD ON START
 loadAlbums();

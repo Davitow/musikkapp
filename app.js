@@ -197,9 +197,10 @@ app.get("/my-albums", (req, res) => {
 
   const albums = db.prepare(`
     SELECT 
+      Album.id as id,
       Album.name as album,
       Artist.name as artist,
-      user_albums.progress
+  user_albums.progress
     FROM user_albums
     JOIN Album ON Album.id = user_albums.idAlbum
     JOIN Artist ON Artist.id = Album.idArtist
@@ -207,6 +208,20 @@ app.get("/my-albums", (req, res) => {
   `).all(userId);
 
   res.json(albums);
+});
+
+//--------------------Fjern/Fullfør--------------------//
+app.delete("/remove-album/:id", (req, res) => {
+  //const userId = req.session.userId; Bruk etter login er lagt til
+  const userId = 1; // midlertidig
+  const albumId = req.params.id;
+
+  db.prepare(`
+    DELETE FROM user_albums
+    WHERE idUser = ? AND idAlbum = ?
+  `).run(userId, albumId);
+
+  res.json({ message: "Fjernet!" });
 });
 
 //-Path mot hovedside-//
