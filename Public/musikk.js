@@ -1,79 +1,251 @@
-const form = document.querySelector("form");
+// =====================
+// AUTH CHECK (ME ROUTE)
+// =====================
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
+async function checkAuth() {
+  try {
+    const res = await fetch("/me", {
+      credentials: "include"
+    });
+    
+    if (!res.ok) {
+      window.location.href = "/login.html";
+    }
+  } catch (err) {
+    console.error("Auth error:", err);
+    window.location.href = "/login.html";
+  }
+}
 
-  const formData = new FormData(form);
+async function checkAuth() {
+  try {
+    const res = await fetch("/me", {
+      credentials: "include"
+    });
 
-  const data = {
-    song: formData.get("song"),
-    artist: formData.get("artist"),
-    album: formData.get("album")
-  };
+    const logoutBtn = document.querySelector("#logout-btn");
 
-  await fetch("http://localhost:3000/add-song", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(data)
-  });
+    if (!res.ok) {
+      if (logoutBtn) logoutBtn.style.display = "none";
+      window.location.href = "/login.html";
+    } else {
+      if (logoutBtn) logoutBtn.style.display = "block";
+    }
 
-  alert("Sang lagt til!");
+  } catch (err) {
+    window.location.href = "/login.html";
+  }
+}
+
+// Kjør kun på beskyttede sider
+window.addEventListener("DOMContentLoaded", () => {
+  const publicPages = ["/login.html", "/register.html"];
+
+  if (!publicPages.includes(window.location.pathname)) {
+    checkAuth();
+  }
+
   loadSongs();
+  loadAlbums();
 });
 
-// ---------------- LOAD USER SONGS ----------------
+
+// =====================
+// LOGIN
+// =====================
+
+const loginForm = document.querySelector("#login-form");
+
+if (loginForm) {
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const data = {
+      username: loginForm.username.value,
+      password: loginForm.password.value
+    };
+
+    try {
+      const res = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(data)
+      });
+
+      const result = await res.json();
+
+      if (res.ok) {
+        alert(result.message);
+        window.location.href = "/index.html";
+      } else {
+        alert(result.error);
+      }
+    } catch (err) {
+      alert("Serverfeil ved login");
+    }
+  });
+}
+
+
+// =====================
+// REGISTER
+// =====================
+
+const registerForm = document.querySelector("#register-form");
+
+if (registerForm) {
+  registerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const data = {
+      username: registerForm.username.value,
+      password: registerForm.password.value
+    };
+
+    try {
+      const res = await fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(data)
+      });
+
+      const result = await res.json();
+
+      if (res.ok) {
+        alert(result.message);
+        window.location.href = "/login.html";
+      } else {
+        alert(result.error);
+      }
+    } catch (err) {
+      alert("Serverfeil ved registrering");
+    }
+  });
+}
+
+//----------Logg ut knapp----------//
+const logoutBtn = document.querySelector("#logout-btn");
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    await fetch("/logout", {
+      method: "POST",
+      credentials: "include"
+    });
+
+    window.location.href = "/login.html";
+  });
+}
+
+// =====================
+// SONG FORM
+// =====================
+
+const songForm = document.querySelector("form");
+
+if (songForm && songForm.querySelector("[name='song']")) {
+  songForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(songForm);
+
+    const data = {
+      song: formData.get("song"),
+      artist: formData.get("artist"),
+      album: formData.get("album")
+    };
+
+    await fetch("/add-song", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      credentials: "include",
+      body: JSON.stringify(data)
+    });
+
+    alert("Sang lagt til!");
+    loadSongs();
+  });
+}
+
+
+// =====================
+// LOAD SONGS
+// =====================
+
 async function loadSongs() {
-  const res = await fetch("http://localhost:3000/my-songs");
+  const res = await fetch("/my-songs", {
+    credentials: "include"
+  });
+
+  if (!res.ok) return;
+
   const data = await res.json();
 
   const list = document.querySelector("ul");
+  if (!list) return;
+
   list.innerHTML = "";
 
   data.forEach(song => {
     const li = document.createElement("li");
-
-    li.innerHTML = `
-      <span>${song.song} - ${song.artist}</span>
-    `;
-
+    li.innerHTML = `<span>${song.song} - ${song.artist}</span>`;
     list.appendChild(li);
   });
 }
 
-loadSongs();
 
-// -------- ADD ALBUM --------
+// =====================
+// ALBUM FORM
+// =====================
+
 const albumForm = document.querySelector("#album-form");
 
-albumForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
+if (albumForm) {
+  albumForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-  const formData = new FormData(albumForm);
+    const formData = new FormData(albumForm);
 
-  const data = {
-    album: formData.get("album"),
-    artist: formData.get("artist")
-  };
+    const data = {
+      album: formData.get("album"),
+      artist: formData.get("artist")
+    };
 
-  await fetch("http://localhost:3000/add-album", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(data)
+    await fetch("/add-album", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      credentials: "include",
+      body: JSON.stringify(data)
+    });
+
+    alert("Album lagt til!");
+    loadAlbums();
   });
+}
 
-  alert("Album lagt til!");
-  loadAlbums();
-});
+
+// =====================
+// LOAD ALBUMS
+// =====================
 
 async function loadAlbums() {
-  const res = await fetch("http://localhost:3000/my-albums");
+  const res = await fetch("/my-albums", {
+    credentials: "include"
+  });
+
+  if (!res.ok) return;
+
   const data = await res.json();
 
   const list = document.querySelector("#album-list");
+  if (!list) return;
+
   list.innerHTML = "";
 
   data.forEach(album => {
@@ -89,14 +261,16 @@ async function loadAlbums() {
   });
 }
 
-// -------- DELETE --------
+
+// =====================
+// DELETE ALBUM
+// =====================
+
 async function removeAlbum(id) {
-  await fetch(`http://localhost:3000/remove-album/${id}`, {
-    method: "DELETE"
+  await fetch(`/remove-album/${id}`, {
+    method: "DELETE",
+    credentials: "include"
   });
 
   loadAlbums();
 }
-
-// LOAD ON START
-loadAlbums();

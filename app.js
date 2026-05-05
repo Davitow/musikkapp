@@ -15,11 +15,80 @@ const staticPath = path.join(__dirname, 'public');
 
 app.use(express.json());
 
+//----------------Lager session med signert cookies for sikkerhet----------------//
+app.use(session({
+  secret: "superhemmelig",
+  resave: false,
+  saveUninitialized: false
+}));
+
+//----------------Register----------------//
+app.post("/register", async (req, res) => {
+  const { username, password } = req.body;
+
+  try {
+    const hashed = await bcrypt.hash(password, 10);
+
+    const result = db.prepare(`
+      INSERT INTO Users (username, password)
+      VALUES (?, ?)
+    `).run(username, hashed);
+
+    res.json({ message: "Bruker opprettet!" });
+
+  } catch (err) {
+    res.status(500).json({ error: "Kunne ikke registrere bruker" });
+  }
+});
+
+//----------------Login----------------//
+app.post("/login", async (req, res) => {
+  const { username, password } = req.body;
+
+  const user = db.prepare(`
+    SELECT * FROM Users WHERE username = ?
+  `).get(username);
+
+  if (!user) return res.status(400).json({ error: "Finnes ikke" });
+
+  const ok = await bcrypt.compare(password, user.password);
+
+  if (!ok) return res.status(400).json({ error: "Feil passord" });
+
+  req.session.userId = user.id;
+
+  res.json({ message: "Logget inn!" });
+});
+
+app.get("/me", (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: "Ikke logget inn" });
+  }
+
+  res.json({ userId: req.session.userId });
+});
+
+// ---------------- LOGOUT ---------------- //
+app.post("/logout", (req, res) => {
+  req.session.destroy(err => {
+    if (err) {
+      return res.status(500).json({ error: "Kunne ikke logge ut" });
+    }
+
+    res.clearCookie("connect.sid"); // fjerner session cookie
+    res.json({ message: "Logget ut" });
+  });
+});
+
 //---------------------LEGG TIL SANG----------------------//
 app.post("/add-song", (req, res) => {
   let { song, artist, album } = req.body;
 
-  const userId = 1; // midlertidig bruker
+  const userId = req.session.userId;
+  
+  if (!userId) {
+  return res.status(401).json({ error: "Ikke logget inn" });
+}
 
   // normaliser (unngå duplikater)
   song = song.trim().toLowerCase();
@@ -107,7 +176,11 @@ app.post("/add-song", (req, res) => {
 
 // ---------------- GET USER SONGS ---------------- //
 app.get("/my-songs", (req, res) => {
-  const userId = 1;
+  const userId = req.session.userId;
+  
+  if (!userId) {
+  return res.status(401).json({ error: "Ikke logget inn" });
+}
 
   const songs = db.prepare(`
     SELECT 
@@ -128,7 +201,11 @@ app.get("/my-songs", (req, res) => {
 // ---------------- ADD ALBUM ---------------- //
 app.post("/add-album", express.json(), (req, res) => {
   let { album, artist } = req.body;
-  const userId = 1;
+  const userId = req.session.userId;
+  
+  if (!userId) {
+  return res.status(401).json({ error: "Ikke logget inn" });
+}
 
   album = album.trim().toLowerCase();
   artist = artist.trim().toLowerCase();
@@ -193,7 +270,11 @@ app.post("/add-album", express.json(), (req, res) => {
 
 //-----------GET USER ALBUMS------------//
 app.get("/my-albums", (req, res) => {
-  const userId = 1;
+  const userId = req.session.userId;
+  
+  if (!userId) {
+  return res.status(401).json({ error: "Ikke logget inn" });
+}
 
   const albums = db.prepare(`
     SELECT 
@@ -213,7 +294,12 @@ app.get("/my-albums", (req, res) => {
 //--------------------Fjern/Fullfør--------------------//
 app.delete("/remove-album/:id", (req, res) => {
   //const userId = req.session.userId; Bruk etter login er lagt til
-  const userId = 1; // midlertidig
+  const userId = req.session.userId;
+  
+  if (!userId) {
+  return res.status(401).json({ error: "Ikke logget inn" });
+}
+
   const albumId = req.params.id;
 
   db.prepare(`
